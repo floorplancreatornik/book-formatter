@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Book Formatter</title>
+  <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.quilljs.com/1.3.6/quill.snow.css">
+  <style>
+    @media print { @page { size: 6in 9in; margin: 0.75in 0.5in; } }
+    #editor { height: 500px; }
+    #preview { border: 1px solid #ccc; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Print-Ready Book Formatter (6x9)</h1>
+  <select id="size">
+    <option>6x9 inches</option>
+  </select>
+  <button onclick="formatBook()">Apply Format</button>
+  <button onclick="exportPDF()">Export PDF</button>
+  <div id="editor"></div>
+  <div id="preview"></div>
+
+  <script>
+    var quill = new Quill('#editor', { theme: 'snow' });
+    function formatBook() {
+      quill.format('font-size', '12pt');
+      quill.format('align', 'justify');
+      document.getElementById('preview').innerHTML = quill.root.innerHTML;
+    }
+    function exportPDF() {
+      var { jsPDF } = window.jspdf;
+      var doc = new jsPDF({ orientation: 'portrait', unit: 'in', format: [6, 9] });
+      doc.html(document.getElementById('preview'), { callback: function(pdf) { pdf.save('book.pdf'); } });
+    }
+  </script>
+</body>
+</html>
