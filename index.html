@@ -4,21 +4,48 @@
   <meta charset="UTF-8">
   <title>Print-Ready Book Formatter (6x9)</title>
 
-  <!-- Quill -->
+  <!-- Quill editor -->
   <link rel="stylesheet" href="https://cdn.quilljs.com/1.3.6/quill.snow.css">
   <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
 
-  <!-- jsPDF + html2canvas (fallback for mobile) -->
+  <!-- jsPDF + html2canvas -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
   <style>
-    body { font-family: serif; margin: 10px; }
-    #editor { height: 350px; }
-    #preview { border: 1px solid #ccc; margin-top: 16px; padding: 10px; min-height: 200px; }
+    body {
+      font-family: serif;
+      margin: 10px;
+    }
+    h1 {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+    #editor {
+      height: 350px;
+    }
+    #preview {
+      border: 1px solid #ccc;
+      margin-top: 16px;
+      padding: 10px;
+      min-height: 200px;
+    }
+    #preview h1, #preview h2, #preview h3 {
+      font-size: 14pt;
+      margin: 0.4em 0;
+    }
+    #preview p {
+      font-size: 12pt;
+      margin: 0.3em 0;
+    }
     @media print {
-      @page { size: 6in 9in; margin: 0.75in 0.5in; }
-      body { margin: 0; }
+      @page {
+        size: 6in 9in;
+        margin: 0.75in 0.5in;
+      }
+      body {
+        margin: 0;
+      }
     }
   </style>
 </head>
@@ -30,10 +57,11 @@
 
   <div id="editor"></div>
 
-  <h3>Preview</h3>
+  <h3>Preview (exported content)</h3>
   <div id="preview"></div>
 
   <script>
+    // Editor
     var quill = new Quill('#editor', { theme: 'snow' });
 
     function formatBook() {
@@ -42,35 +70,46 @@
     }
 
     async function exportPDF() {
-      if (!document.getElementById('preview').innerHTML.trim()) {
-        alert('Type text and tap "Apply Format" first.');
+      var preview = document.getElementById('preview');
+      if (!preview || !preview.innerHTML.trim()) {
+        alert('Please write your text and tap "Apply Format" before exporting.');
         return;
       }
 
-      // Use canvas snapshot (more reliable on mobile than doc.html)
-      var preview = document.getElementById('preview');
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert('PDF engine not loaded yet. Please wait a moment and try again.');
+        return;
+      }
+
+      // Let the user know export has started
+      alert('Export started. The PDF file will begin downloading now.');
+
+      // Render preview to image for reliability on mobile
       var canvas = await html2canvas(preview, { scale: 2 });
       var imgData = canvas.toDataURL('image/png');
 
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        alert('PDF engine not loaded yet. Try again in a moment.');
-        return;
-      }
-
       var jsPDF = window.jspdf.jsPDF;
-      var doc = new jsPDF({ orientation: 'portrait', unit: 'in', format: [6, 9] });
+      var doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'in',
+        format: [6, 9]
+      });
 
-      // Fit image into 6x9 with simple margins
       var pageWidth = 6;
-      var pageHeight = 9;
       var margin = 0.5;
       var printableWidth = pageWidth - 2 * margin;
-
       var imgWidthIn = printableWidth;
       var imgHeightIn = (canvas.height / canvas.width) * imgWidthIn;
 
       doc.addImage(imgData, 'PNG', margin, margin, imgWidthIn, imgHeightIn);
+
+      // Trigger download; browser/OS shows its own notification/progress UI
       doc.save('book.pdf');
+
+      // Short delay, then remind user to check notification bar or Downloads
+      setTimeout(function () {
+        alert('PDF export complete (or in progress). Please check your notification bar or Downloads folder to see progress and open the file.');
+      }, 1500);
     }
   </script>
 </body>
