@@ -38,6 +38,8 @@
       font-size: 12pt;
       margin: 0.3em 0;
     }
+
+    /* Print layout for 6x9 */
     @media print {
       @page {
         size: 6in 9in;
@@ -45,6 +47,9 @@
       }
       body {
         margin: 0;
+      }
+      #preview {
+        border: none;
       }
     }
   </style>
@@ -61,7 +66,7 @@
   <div id="preview"></div>
 
   <script>
-    // Editor
+    // Quill editor
     var quill = new Quill('#editor', { theme: 'snow' });
 
     function formatBook() {
@@ -81,12 +86,17 @@
         return;
       }
 
-      // Let the user know export has started
       alert('Export started. The PDF file will begin downloading now.');
 
-      // Render preview to image for reliability on mobile
+      // Temporarily remove border so it is not captured
+      var oldBorder = preview.style.border;
+      preview.style.border = 'none';
+
       var canvas = await html2canvas(preview, { scale: 2 });
       var imgData = canvas.toDataURL('image/png');
+
+      // Restore border for on-screen view
+      preview.style.border = oldBorder;
 
       var jsPDF = window.jspdf.jsPDF;
       var doc = new jsPDF({
@@ -102,11 +112,8 @@
       var imgHeightIn = (canvas.height / canvas.width) * imgWidthIn;
 
       doc.addImage(imgData, 'PNG', margin, margin, imgWidthIn, imgHeightIn);
-
-      // Trigger download; browser/OS shows its own notification/progress UI
       doc.save('book.pdf');
 
-      // Short delay, then remind user to check notification bar or Downloads
       setTimeout(function () {
         alert('PDF export complete (or in progress). Please check your notification bar or Downloads folder to see progress and open the file.');
       }, 1500);
